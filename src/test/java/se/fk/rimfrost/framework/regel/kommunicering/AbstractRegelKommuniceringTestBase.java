@@ -66,6 +66,8 @@ public abstract class AbstractRegelKommuniceringTestBase extends RegelTestBase
 
    protected static final String ID_VARDE = "19901010-1234";
 
+   protected static final String DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL = "http://handlaggning.instance.base.url";
+
    @ConfigProperty(name = "mp.messaging.outgoing.regel-responses.topic")
    protected String responseTopic;
 
@@ -163,6 +165,7 @@ public abstract class AbstractRegelKommuniceringTestBase extends RegelTestBase
             .oulUppgiftId(DEFAULT_UPPGIFT_ID)
             .uppgift(uppgift)
             .cloudEventData(cloudEventData)
+            .handlaggningInstanceBaseUrl(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL)
             .build();
    }
 }

@@ -28,6 +28,8 @@ underliggande ramverk upprepas inte.
   felkod `RIMFROST_OTHER`.
 - **FRKOMM-FR-02.3** Om exception kastas vid läsning av handläggning ska ramverket skicka ett felsvar med
   relevant felkod.
+- **FRKOMM-FR-02.4** Ramverket ska inkludera `aktivitetId` och `handlaggningInstanceBaseUrl` från förfrågan med
+  anropet till `OulUppgiftService.createOulUppgift()`.
 
 ### FRKOMM-FR-03 — Kommuniceringsflöde via REST
 
@@ -47,7 +49,6 @@ underliggande ramverk upprepas inte.
 - **FRKOMM-FR-03.6** `GET /{handlaggningId}`, `PATCH /{handlaggningId}`, `PATCH /uppgiftskommentar/{handlaggningId}`,
   `PATCH /kommuniceringsutfall/{handlaggningId}` och `POST /done` ska returnera HTTP 500 om korrelationstillståndet
   inte kan hittas, t.ex. för att timeout redan har tömt korrelationstillståndet.
-- **FRKOMM-FR-03.7** `POST /done` ska returnera HTTP 404 om handläggning inte kan hittas.
 - **FRKOMM-FR-03.8** 404 fel vid REST-anrop för att avsluta OUL uppgift behandlas som lyckat anrop.
 - **FRKOMM-FR-03.9** `PATCH /{handlaggningId}` ska svara med HTTP 500 om konflikt fel uppstår
   vid uppdatering av handläggning.

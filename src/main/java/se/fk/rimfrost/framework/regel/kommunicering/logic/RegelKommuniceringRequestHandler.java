@@ -55,7 +55,7 @@ public class RegelKommuniceringRequestHandler extends RegelRequestHandlerBase
       try
       {
          cloudEvent = createCloudEvent(request);
-         var handlaggning = getHandlaggning(request.handlaggningId(), cloudEvent);
+         var handlaggning = getHandlaggning(request.handlaggningInstanceBaseUrl(), request.handlaggningId(), cloudEvent);
          var erbjudandeNamn = erbjudandeReferensdata.getErbjudandeNamn(handlaggning.yrkande().ingangtypId());
 
          var spec = ImmutableOulUppgiftSpec.builder()
@@ -74,6 +74,7 @@ public class RegelKommuniceringRequestHandler extends RegelRequestHandlerBase
                .uppgiftSpecifikationId(regelConfig.getSpecifikation().getId())
                .uppgiftSpecifikationVersion(regelConfig.getSpecifikation().getVersion())
                .assignable(false)
+               .handlaggningInstanceBaseUrl(request.handlaggningInstanceBaseUrl())
                .build();
 
          oulUppgiftService.createOulUppgift(spec);
@@ -115,7 +116,7 @@ public class RegelKommuniceringRequestHandler extends RegelRequestHandlerBase
             .uppgift(updatedUppgift)
             .build();
 
-      tryUpdateHandlaggning(handlaggningUpdate, handlaggning.id());
+      tryUpdateHandlaggning(correlationData.handlaggningInstanceBaseUrl(), handlaggningUpdate, handlaggning.id());
    }
 
    private void sendRegelSuccessResponse(UUID handlaggningId,
@@ -192,11 +193,12 @@ public class RegelKommuniceringRequestHandler extends RegelRequestHandlerBase
       }
    }
 
-   private void tryUpdateHandlaggning(HandlaggningUpdate handlaggningUpdate, UUID handlaggningId)
+   private void tryUpdateHandlaggning(String handlaggningInstanceBaseUrl, HandlaggningUpdate handlaggningUpdate,
+         UUID handlaggningId)
    {
       try
       {
-         handlaggningAdapter.updateHandlaggning(handlaggningUpdate);
+         handlaggningAdapter.updateHandlaggning(handlaggningInstanceBaseUrl, handlaggningUpdate);
       }
       catch (HandlaggningException e)
       {
