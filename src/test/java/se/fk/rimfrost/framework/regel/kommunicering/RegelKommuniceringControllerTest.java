@@ -17,7 +17,6 @@ import se.fk.rimfrost.framework.handlaggning.model.HandlaggningUpdate;
 import se.fk.rimfrost.framework.handlaggning.model.Yrkande;
 import se.fk.rimfrost.framework.regel.kommunicering.logic.RegelKommuniceringDoneHandler;
 import se.fk.rimfrost.framework.regel.kommunicering.logic.RegelKommuniceringService;
-import se.fk.rimfrost.framework.regel.kommunicering.logic.exception.CorrelationDataReadException;
 import se.fk.rimfrost.framework.regel.kommunicering.logic.exception.EndOulUppgiftException;
 import se.fk.rimfrost.framework.regel.kommunicering.logic.exception.UppgiftIncompleteException;
 import se.fk.rimfrost.framework.regel.kommuniceringsutfall.jaxrsspec.controllers.generatedsource.model.Kommuniceringsutfall;
@@ -71,8 +70,8 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
    @BeforeEach
    void setupHandlaggning() throws HandlaggningException
    {
-      Mockito.when(handlaggningAdapter.readHandlaggning(any()))
-            .thenAnswer(invocation -> createHandlaggning(invocation.getArgument(0)));
+      Mockito.when(handlaggningAdapter.readHandlaggning(eq(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL), any()))
+            .thenAnswer(invocation -> createHandlaggning(invocation.getArgument(1)));
    }
 
    @Test
@@ -91,19 +90,19 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
 
    @Test
    @DisplayName("FRKOMM-FR-03.6: kommuniceringDone returns 500 when no correlation data is in storage")
-   void should_return_500_on_done_when_correlation_data_read_exception()
+   void should_return_500_on_done_when_correlation_data_missing() throws HandlaggningException
    {
       var handlaggningId = UUID.randomUUID();
 
-      Mockito.doThrow(new CorrelationDataReadException("")).when(regelKommuniceringDoneHandler)
-            .handleKommuniceringDone(any());
+      Mockito.when(oulUppgiftService.getCorrelationData(eq(handlaggningId))).thenReturn(null);
 
       var response = RestAssured.given()
             .post("/api/test/" + handlaggningId + "/done")
             .then()
             .statusCode(500).extract().as(ErrorResponse.class);
       assertEquals(500, response.getCode());
-      verify(regelKommuniceringDoneHandler).handleKommuniceringDone(any());
+      verify(handlaggningAdapter, never()).readHandlaggning(any(), any());
+      verify(regelKommuniceringDoneHandler, never()).handleKommuniceringDone(any());
    }
 
    @Test
@@ -124,12 +123,12 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
    }
 
    @Test
-   @DisplayName("FRKOMM-FR-03.7: kommuniceringDone returns 404 when handlaggning not found")
+   @DisplayName("FRKOMM-FR-03.12: kommuniceringDone returns 404 when handlaggning not found")
    void should_return_404_on_done_when_handlaggning_not_found() throws HandlaggningException
    {
       var handlaggningId = UUID.randomUUID();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId))
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.NOT_FOUND, "Handlaggning not found"));
       var response = RestAssured.given()
             .post("/api/test/" + handlaggningId + "/done")
@@ -146,7 +145,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
       var handlaggningId = UUID.randomUUID();
       var exceptionMessage = "Unexpected error";
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId))
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.UNEXPECTED_ERROR, exceptionMessage));
       var response = RestAssured.given()
             .post("/api/test/" + handlaggningId + "/done")
@@ -180,7 +179,8 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
       var handlaggningId = UUID.randomUUID();
       var handlaggning = createHandlaggning(handlaggningId);
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenReturn(handlaggning);
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
+            .thenReturn(handlaggning);
       Mockito.when(sidAdapter.containsSid(Mockito.anyList())).thenReturn(false);
       Mockito.when(regelKommuniceringService.read(any())).thenReturn("response");
       RestAssured.given()
@@ -188,7 +188,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
             .then()
             .statusCode(200);
 
-      verify(handlaggningAdapter).readHandlaggning(handlaggningId);
+      verify(handlaggningAdapter).readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       verify(sidAdapter).containsSid(Mockito.anyList());
       verify(regelKommuniceringService).read(any());
    }
@@ -232,6 +232,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
             .then()
             .statusCode(500);
 
+      verify(handlaggningAdapter, never()).readHandlaggning(any(), any());
       verify(regelKommuniceringService, never()).read(any());
    }
 
@@ -268,7 +269,8 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
    {
       var handlaggningId = UUID.randomUUID();
       var handlaggning = createHandlaggning(handlaggningId);
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenReturn(handlaggning);
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
+            .thenReturn(handlaggning);
       Mockito.when(sidAdapter.containsSid(Mockito.anyList())).thenReturn(false);
       Mockito.when(regelKommuniceringService.read(any())).thenReturn("response");
       return handlaggningId;
@@ -283,7 +285,8 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
       var requestBody = "";
       var handlaggningUpdate = Mockito.mock(HandlaggningUpdate.class);
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenReturn(handlaggning);
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
+            .thenReturn(handlaggning);
       Mockito.when(regelKommuniceringService.update(eq(handlaggning), eq(requestBody)))
             .thenReturn(handlaggningUpdate);
 
@@ -294,9 +297,9 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
             .then()
             .statusCode(204);
 
-      verify(handlaggningAdapter).readHandlaggning(handlaggningId);
+      verify(handlaggningAdapter).readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       verify(regelKommuniceringService).update(eq(handlaggning), eq(requestBody));
-      verify(handlaggningAdapter).updateHandlaggning(handlaggningUpdate);
+      verify(handlaggningAdapter).updateHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningUpdate);
    }
 
    @Test
@@ -307,10 +310,11 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
       var handlaggning = createHandlaggning(handlaggningId);
       var requestBody = "";
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenReturn(handlaggning);
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
+            .thenReturn(handlaggning);
       Mockito.when(regelKommuniceringService.update(any(), eq(requestBody)))
             .thenReturn(Mockito.mock(HandlaggningUpdate.class));
-      Mockito.when(handlaggningAdapter.updateHandlaggning(any()))
+      Mockito.when(handlaggningAdapter.updateHandlaggning(eq(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL), any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.CONFLICT, "Version conflict detected"));
 
       var response = RestAssured.given()
@@ -345,7 +349,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
 
    @Test
    @DisplayName("FRKOMM-FR-03.6: patchUppgiftskommentar returns 500 when correlation data not found")
-   void should_return_500_on_correlation_data_not_found_failure_during_patch_uppgift_kommentar()
+   void should_return_500_on_correlation_data_not_found_failure_during_patch_uppgift_kommentar() throws HandlaggningException
    {
       var handlaggningId = UUID.randomUUID();
       var requestBody = new PatchUppgiftskommentarRequest();
@@ -363,11 +367,12 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
       assertTrue(response.getMessage().matches(CORRELATION_DATA_READ_FAILED_PATTERN));
 
       verify(oulUppgiftService).getCorrelationData(handlaggningId);
+      verify(handlaggningAdapter, never()).readHandlaggning(any(), any());
    }
 
    @Test
    @DisplayName("patchUppgiftskommentar returns 500 when exception occurs during correlation data read")
-   void should_return_500_on_correlation_data_read_failure_during_patch_uppgift_kommentar()
+   void should_return_500_on_correlation_data_read_failure_during_patch_uppgift_kommentar() throws HandlaggningException
    {
       var handlaggningId = UUID.randomUUID();
       var requestBody = new PatchUppgiftskommentarRequest();
@@ -382,6 +387,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
             .statusCode(500);
 
       verify(oulUppgiftService).getCorrelationData(handlaggningId);
+      verify(handlaggningAdapter, never()).readHandlaggning(any(), any());
    }
 
    @Test
@@ -460,7 +466,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
 
    @Test
    @DisplayName("FRKOMM-FR-03.6: patchKommuniceringsutfall returns 500 when correlation data not found")
-   void should_return_500_on_correlation_data_not_found_failure_during_patch_kommuniceringsutfall()
+   void should_return_500_on_correlation_data_not_found_failure_during_patch_kommuniceringsutfall() throws HandlaggningException
    {
       var handlaggningId = UUID.randomUUID();
       var requestBody = new PatchKommuniceringsutfallRequest();
@@ -479,11 +485,12 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
       assertTrue(response.getMessage().matches(CORRELATION_DATA_READ_FAILED_PATTERN));
 
       verify(oulUppgiftService).getCorrelationData(handlaggningId);
+      verify(handlaggningAdapter, never()).readHandlaggning(any(), any());
    }
 
    @Test
    @DisplayName("patchKommuniceringsutfall returns 500 when exception occurs during correlation data read")
-   void should_return_500_on_correlation_data_read_failure_during_patch_kommuniceringsutfall()
+   void should_return_500_on_correlation_data_read_failure_during_patch_kommuniceringsutfall() throws HandlaggningException
    {
       var handlaggningId = UUID.randomUUID();
       var requestBody = new PatchKommuniceringsutfallRequest();
@@ -499,6 +506,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
             .statusCode(500);
 
       verify(oulUppgiftService).getCorrelationData(handlaggningId);
+      verify(handlaggningAdapter, never()).readHandlaggning(any(), any());
    }
 
    @Test
@@ -604,7 +612,7 @@ public class RegelKommuniceringControllerTest extends AbstractRegelKommunicering
       assertEquals(403, response.getCode());
       assertTrue(response.getMessage().matches(NOT_ASSIGNED_PATTERN));
       verify(regelKommuniceringService, never()).update(any(), any());
-      verify(handlaggningAdapter, never()).updateHandlaggning(any());
+      verify(handlaggningAdapter, never()).updateHandlaggning(any(), any());
    }
 
    @Test

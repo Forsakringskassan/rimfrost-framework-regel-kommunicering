@@ -68,25 +68,26 @@ class RegelKommuniceringRequestHandlerTest extends AbstractRegelKommuniceringTes
    }
 
    @Test
-   @DisplayName("FRKOMM-FR-02.1 & FRKOMM-FR-05.1: OUL uppgift is created, without processvyUrl when the regel request has none")
+   @DisplayName("FRKOMM-FR-02.1, FRKOMM-FR-02.4, FRKOMM-FR-05.1: OUL uppgift is created, without processvyUrl when the regel request has none")
    void should_create_oul_task() throws Exception
    {
       var handlaggningId = UUID.randomUUID();
       var handlaggning = createHandlaggning();
+      var handlaggningInstanceBaseUrl = "http://handlaggning.url";
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenReturn(handlaggning);
+      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningInstanceBaseUrl, handlaggningId)).thenReturn(handlaggning);
 
       var captor = ArgumentCaptor.forClass(OulUppgiftSpec.class);
       Mockito.doNothing().when(oulUppgiftService).createOulUppgift(captor.capture());
 
-      regelKafkaConnector.sendRegelRequest(handlaggningId.toString());
+      regelKafkaConnector.sendRegelRequest(handlaggningInstanceBaseUrl, handlaggningId.toString());
 
-      verify(handlaggningAdapter, timeout(5000)).readHandlaggning(handlaggningId);
+      verify(handlaggningAdapter, timeout(5000)).readHandlaggning(handlaggningInstanceBaseUrl, handlaggningId);
       verify(oulUppgiftService, timeout(5000)).createOulUppgift(Mockito.any());
       var oulUppgiftSpec = captor.getValue();
 
       assertEquals(handlaggningId, oulUppgiftSpec.handlaggningId());
-      assertNotNull(oulUppgiftSpec.aktivitetId());
+      assertEquals("9b9d8261-559b-48db-b8bb-cbf61401c0ae", oulUppgiftSpec.aktivitetId().toString());
       assertNotNull(oulUppgiftSpec.handlaggning());
       assertNotNull(oulUppgiftSpec.cloudEventData());
       assertNotNull(oulUppgiftSpec.cloudEventAttributes());
@@ -99,28 +100,32 @@ class RegelKommuniceringRequestHandlerTest extends AbstractRegelKommuniceringTes
       assertEquals(UUID.fromString("a42ffaed-2f20-47e8-8499-f2f79ae2f45f"), oulUppgiftSpec.uppgiftSpecifikationId());
       assertEquals(1, oulUppgiftSpec.uppgiftSpecifikationVersion());
       assertNull(oulUppgiftSpec.processvyUrl());
+      assertEquals(handlaggningInstanceBaseUrl, oulUppgiftSpec.handlaggningInstanceBaseUrl());
    }
 
    @Test
-   @DisplayName("FRKOMM-FR-05.1: OUL uppgift is created with processvyUrl from the regel request")
+   @DisplayName("FRKOMM-FR-02.4, FRKOMM-FR-05.1: OUL uppgift is created with processvyUrl from the regel request")
    void should_create_oul_task_with_processvy_url() throws Exception
    {
       var handlaggningId = UUID.randomUUID();
       var handlaggning = createHandlaggning();
+      var handlaggningInstanceBaseUrl = "http://handlaggning.url";
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenReturn(handlaggning);
+      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningInstanceBaseUrl, handlaggningId)).thenReturn(handlaggning);
 
       var captor = ArgumentCaptor.forClass(OulUppgiftSpec.class);
       Mockito.doNothing().when(oulUppgiftService).createOulUppgift(captor.capture());
 
       var payload = RegelTestData.newRegelRequestMessagePayload(handlaggningId.toString());
       payload.getData().setProcessvyUrl("/process/vah");
+      payload.getData().setHandlaggningInstanceBaseUrl(handlaggningInstanceBaseUrl);
       inMemoryConnector.source(RegelKafkaConnector.regelRequestsChannel).send(payload);
 
       verify(oulUppgiftService, timeout(5000)).createOulUppgift(Mockito.any());
       var oulUppgiftSpec = captor.getValue();
 
       assertEquals(handlaggningId, oulUppgiftSpec.handlaggningId());
+      assertEquals(handlaggningInstanceBaseUrl, oulUppgiftSpec.handlaggningInstanceBaseUrl());
       assertEquals(UUID.fromString(payload.getData().getAktivitetId()), oulUppgiftSpec.aktivitetId());
       assertEquals("/process/vah", oulUppgiftSpec.processvyUrl());
    }
@@ -131,14 +136,15 @@ class RegelKommuniceringRequestHandlerTest extends AbstractRegelKommuniceringTes
    {
       var handlaggningId = UUID.randomUUID();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenThrow(new RuntimeException());
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
+            .thenThrow(new RuntimeException());
 
-      regelKafkaConnector.sendRegelRequest(handlaggningId.toString());
+      regelKafkaConnector.sendRegelRequest(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId.toString());
       var response = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, response.getData().getUtfall());
       assertEquals(RegelFelkod.RIMFROST_OTHER, response.getData().getError().getFelkod());
-      verify(handlaggningAdapter).readHandlaggning(handlaggningId);
+      verify(handlaggningAdapter).readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       verifyNoInteractions(regelKommuniceringService);
       verifyNoInteractions(oulUppgiftService);
    }
@@ -150,15 +156,16 @@ class RegelKommuniceringRequestHandlerTest extends AbstractRegelKommuniceringTes
       var handlaggningId = UUID.randomUUID();
       var handlaggning = createHandlaggning();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(handlaggningId)).thenReturn(handlaggning);
+      Mockito.when(handlaggningAdapter.readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId))
+            .thenReturn(handlaggning);
       Mockito.doThrow(new RuntimeException()).when(oulUppgiftService).createOulUppgift(Mockito.any());
 
-      regelKafkaConnector.sendRegelRequest(handlaggningId.toString());
+      regelKafkaConnector.sendRegelRequest(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId.toString());
       var response = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, response.getData().getUtfall());
       assertEquals(RegelFelkod.RIMFROST_OTHER, response.getData().getError().getFelkod());
-      verify(handlaggningAdapter).readHandlaggning(handlaggningId);
+      verify(handlaggningAdapter).readHandlaggning(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
    }
 
    @Test
@@ -170,7 +177,8 @@ class RegelKommuniceringRequestHandlerTest extends AbstractRegelKommuniceringTes
 
       Mockito.doNothing().when(oulUppgiftService).endOulUppgift(eq(DEFAULT_UPPGIFT_ID), Mockito.any());
       Mockito.doNothing().when(oulUppgiftService).cleanupCorrelation(handlaggningId);
-      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any())).thenReturn(Mockito.mock(HandlaggningUpdate.class));
+      Mockito.when(handlaggningAdapter.updateHandlaggning(eq(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL), Mockito.any()))
+            .thenReturn(Mockito.mock(HandlaggningUpdate.class));
 
       regelKommuniceringRequestHandler.handleKommuniceringDone(handlaggning);
       var response = regelKafkaConnector.waitForRegelResponse();
@@ -178,7 +186,7 @@ class RegelKommuniceringRequestHandlerTest extends AbstractRegelKommuniceringTes
       assertEquals(Utfall.JA, response.getData().getUtfall());
       verify(oulUppgiftService).endOulUppgift(eq(DEFAULT_UPPGIFT_ID), Mockito.any());
       verify(oulUppgiftService).cleanupCorrelation(handlaggningId);
-      verify(handlaggningAdapter).updateHandlaggning(Mockito.any());
+      verify(handlaggningAdapter).updateHandlaggning(eq(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL), Mockito.any());
    }
 
    @Test
@@ -254,7 +262,8 @@ class RegelKommuniceringRequestHandlerTest extends AbstractRegelKommuniceringTes
 
       Mockito.doNothing().when(oulUppgiftService).endOulUppgift(eq(DEFAULT_UPPGIFT_ID), Mockito.any());
       Mockito.doNothing().when(oulUppgiftService).cleanupCorrelation(handlaggningId);
-      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any())).thenThrow(new RuntimeException());
+      Mockito.when(handlaggningAdapter.updateHandlaggning(eq(DEFAULT_HANDLAGGNING_INSTANCE_BASE_URL), Mockito.any()))
+            .thenThrow(new RuntimeException());
 
       regelKommuniceringRequestHandler.handleKommuniceringDone(handlaggning);
       var response = regelKafkaConnector.waitForRegelResponse();

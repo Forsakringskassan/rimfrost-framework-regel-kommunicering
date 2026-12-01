@@ -34,6 +34,7 @@ import se.fk.rimfrost.framework.regel.kommuniceringsutfall.jaxrsspec.controllers
 import se.fk.rimfrost.framework.regel.oul.jaxrsspec.controllers.generatedsource.RegelOulControllerApi;
 import se.fk.rimfrost.framework.regel.oul.jaxrsspec.controllers.generatedsource.model.GetUtokadUppgiftsbeskrivningResponse;
 import se.fk.rimfrost.framework.regel.oul.logic.OulUppgiftService;
+import se.fk.rimfrost.framework.regel.oul.logic.entity.OulCorrelationData;
 import se.fk.rimfrost.framework.regel.uppgiftskommentar.jaxrsspec.controllers.generatedsource.UppgiftskommentarControllerApi;
 import se.fk.rimfrost.framework.regel.uppgiftskommentar.jaxrsspec.controllers.generatedsource.model.PatchUppgiftskommentarRequest;
 
@@ -82,9 +83,10 @@ public abstract class RegelKommuniceringController<T, Y>
    @Path("/{handlaggningId}")
    public Response getKommunicering(@PathParam("handlaggningId") UUID handlaggningId)
    {
-      var handlaggning = fetchHandlaggning(handlaggningId);
+      var oulCorrelationData = getOulCorrelationData(handlaggningId);
+      var handlaggning = fetchHandlaggning(oulCorrelationData.handlaggningInstanceBaseUrl(), handlaggningId);
       regelAccessGuard.verifyAccess(handlaggning);
-      var informationsaccess = buildInformationsaccess(handlaggningId);
+      var informationsaccess = buildInformationsaccess(oulCorrelationData);
       var data = regelKommuniceringService.read(handlaggning);
       return Response.ok(new RegelKommuniceringReadResponse<>(data, informationsaccess)).build();
    }
@@ -93,10 +95,11 @@ public abstract class RegelKommuniceringController<T, Y>
    @Path("/{handlaggningId}")
    public void patchKommunicering(@PathParam("handlaggningId") UUID handlaggningId, @Valid @NotNull Y request)
    {
-      var handlaggning = fetchHandlaggning(handlaggningId);
+      var oulCorrelationData = getOulCorrelationData(handlaggningId);
+      var handlaggning = fetchHandlaggning(oulCorrelationData.handlaggningInstanceBaseUrl(), handlaggningId);
       regelAccessGuard.verifyAccess(handlaggning);
       var handlaggningUpdate = regelKommuniceringService.update(handlaggning, request);
-      updateHandlaggning(handlaggningId, handlaggningUpdate);
+      updateHandlaggning(oulCorrelationData.handlaggningInstanceBaseUrl(), handlaggningId, handlaggningUpdate);
    }
 
    @PATCH
@@ -105,15 +108,9 @@ public abstract class RegelKommuniceringController<T, Y>
    public void patchUppgiftskommentar(@PathParam("handlaggningId") UUID handlaggningId,
          @Valid @NotNull PatchUppgiftskommentarRequest patchUppgiftskommentarRequest)
    {
-      var handlaggning = fetchHandlaggning(handlaggningId);
+      var oulCorrelationData = getOulCorrelationData(handlaggningId);
+      var handlaggning = fetchHandlaggning(oulCorrelationData.handlaggningInstanceBaseUrl(), handlaggningId);
       regelAccessGuard.verifyAccess(handlaggning);
-
-      var oulCorrelationData = oulUppgiftService.getCorrelationData(handlaggningId);
-
-      if (oulCorrelationData == null)
-      {
-         throw new CorrelationDataReadException("Correlation data not found");
-      }
 
       var updatedUppgift = ImmutableUppgift.builder()
             .from(oulCorrelationData.uppgift())
@@ -137,15 +134,9 @@ public abstract class RegelKommuniceringController<T, Y>
    public void patchKommuniceringsutfall(@PathParam("handlaggningId") UUID handlaggningId,
          @Valid @NotNull PatchKommuniceringsutfallRequest patchKommuniceringsutfallRequest)
    {
-      var handlaggning = fetchHandlaggning(handlaggningId);
+      var oulCorrelationData = getOulCorrelationData(handlaggningId);
+      var handlaggning = fetchHandlaggning(oulCorrelationData.handlaggningInstanceBaseUrl(), handlaggningId);
       regelAccessGuard.verifyAccess(handlaggning);
-
-      var oulCorrelationData = oulUppgiftService.getCorrelationData(handlaggningId);
-
-      if (oulCorrelationData == null)
-      {
-         throw new CorrelationDataReadException("Correlation data not found");
-      }
 
       var utfall = toUtfall(patchKommuniceringsutfallRequest.getUtfall());
 
@@ -187,37 +178,33 @@ public abstract class RegelKommuniceringController<T, Y>
    @Path("/{handlaggningId}/done")
    public void markDone(@PathParam("handlaggningId") UUID handlaggningId)
    {
-      var handlaggning = fetchHandlaggning(handlaggningId);
+      var oulCorrelationData = getOulCorrelationData(handlaggningId);
+      var handlaggning = fetchHandlaggning(oulCorrelationData.handlaggningInstanceBaseUrl(), handlaggningId);
       regelAccessGuard.verifyAccess(handlaggning);
       regelKommuniceringDoneHandler.handleKommuniceringDone(handlaggning);
    }
 
    /**
     * Builds the informationsaccess data returned alongside the rule-specific response (FRKOMM-FR-08).
-    * Runs after {@link RegelAccessGuard#verifyAccess}, so correlation data and the handläggare's
-    * identity are already known to be present.
+    * Runs after {@link RegelAccessGuard#verifyAccess}, so the handläggare's identity is already
+    * known to be present.
     */
-   private Informationsaccess buildInformationsaccess(UUID handlaggningId)
+   private Informationsaccess buildInformationsaccess(OulCorrelationData oulCorrelationData)
    {
-      var correlation = oulUppgiftService.getCorrelationData(handlaggningId);
-      if (correlation == null)
-      {
-         throw new CorrelationDataReadException("Correlation data not found");
-      }
       var identity = userIdentityHolder.getIdentity();
       var regel = regelConfigProvider.getConfig().getRegel();
       return new Informationsaccess(
-            correlation.oulUppgiftId(),
+            oulCorrelationData.oulUppgiftId(),
             regel.getId(),
             String.valueOf(regel.getVersion()),
             new Anvandare(identity.typId(), identity.varde()));
    }
 
-   private Handlaggning fetchHandlaggning(UUID handlaggningId)
+   private Handlaggning fetchHandlaggning(String handlaggningInstanceBaseUrl, UUID handlaggningId)
    {
       try
       {
-         return handlaggningAdapter.readHandlaggning(handlaggningId);
+         return handlaggningAdapter.readHandlaggning(handlaggningInstanceBaseUrl, handlaggningId);
       }
       catch (HandlaggningException e)
       {
@@ -225,16 +212,28 @@ public abstract class RegelKommuniceringController<T, Y>
       }
    }
 
-   private void updateHandlaggning(UUID handlaggningId, HandlaggningUpdate update)
+   private void updateHandlaggning(String handlaggningInstanceBaseUrl, UUID handlaggningId, HandlaggningUpdate update)
    {
       try
       {
-         handlaggningAdapter.updateHandlaggning(update);
+         handlaggningAdapter.updateHandlaggning(handlaggningInstanceBaseUrl, update);
       }
       catch (HandlaggningException e)
       {
          handleHandlaggningWriteException(e, handlaggningId);
       }
+   }
+
+   private OulCorrelationData getOulCorrelationData(UUID handlaggningId)
+   {
+      var oulCorrelationData = oulUppgiftService.getCorrelationData(handlaggningId);
+
+      if (oulCorrelationData == null)
+      {
+         throw new CorrelationDataReadException("Correlation data not found");
+      }
+
+      return oulCorrelationData;
    }
 
    private void handleHandlaggningWriteException(HandlaggningException e, UUID handlaggningId)
