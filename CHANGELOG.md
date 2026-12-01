@@ -2,6 +2,12 @@
 
 Changelog of rimfrost-framework-regel-kommunicering.
 
+## 0.2.0 (2026-12-01)
+
+### Features
+
+-  Bump dependencies ([dc8db](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/dc8dbf35490934f) Lars Persson)  
+
 ## 0.1.4 (2026-11-26)
 
 ### Bug Fixes
