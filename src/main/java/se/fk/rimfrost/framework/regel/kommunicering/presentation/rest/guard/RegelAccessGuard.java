@@ -182,7 +182,7 @@ public class RegelAccessGuard
       }
       catch (PermissionsException e)
       {
-         LOGGER.error("Error checking SID permission for idTyp: {}", handlaggareId.typId(), e);
+         LOGGER.error("Error checking SID permission for typId: {}", handlaggareId.typId(), e);
          throw new ExternalServiceErrorException(toHttpStatus(e), e.getMessage(), e);
       }
    }

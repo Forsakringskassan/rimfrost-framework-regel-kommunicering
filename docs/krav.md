@@ -89,9 +89,9 @@ underliggande ramverk upprepas inte.
 - **FRKOMM-FR-04.8** Fel vid unassign av OUL-uppgiften ska loggas men ska inte påverka det
   returnerade HTTP 403-svaret. `tryUnassignOulUppgift` hanterar loggning och sväljer felet internt.
 - **FRKOMM-FR-04.9** Om SID detekteras ska ramverket kontrollera om den inloggade handläggaren har
-  SID-rättigheter via `PermissionsAdapter.hasSidPermission()`. Handläggarens identitet (`idTyp`
-  och `idVarde`) ska hämtas via `UserIdentityHolder.getIdentity()`, som håller den identitet som sparats av
-  `UserIdentityFilter` (FRKOMM-FR-07.2).
+  SID-rättigheter via `PermissionsAdapter.hasSidPermission()`. Handläggarens identitet (`typId`
+  och `varde`) ska hämtas via `UserIdentityHolder.getIdentity()`, som håller den identitet som sparats av
+  `UserIdentityFilter` (FRKOMM-FR-07.2). Identiteten skickas till behörighetstjänsten som `anvandare: {typId, varde}`.
 - **FRKOMM-FR-04.10** Om handläggaren har SID-rättigheter ska den efterfrågade operationen utföras utan begränsning.
 - **FRKOMM-FR-04.11** *(ej testbar — konfigurationskrav)* Ramverket ska läsa adressen till SID-tjänsten från property `sid.api.base-url`.
 - **FRKOMM-FR-04.12** *(ej testbar — konfigurationskrav)* Ramverket ska läsa adressen till behörighetstjänsten från property `permissions.api.base-url`.
