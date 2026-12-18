@@ -9,4 +9,4 @@ jobs:
       actions: read
       contents: read
       packages: read
-    uses: Forsakringskassan/.github/.github/workflows/bundle-maven-lib-ci.yaml@1c8b290ebd7bd260f75ccca9841cf9372221e231 # main
+    uses: Forsakringskassan/.github/.github/workflows/bundle-maven-lib-ci.yaml@28e041c5b1e7332e63b70e96dff5600562549468 # main
