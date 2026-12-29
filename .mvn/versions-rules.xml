@@ -1,0 +1,22 @@
+<ruleset>
+  <rules>
+    <!-- 1.7.2 innehåller en breaking change i SpecVersion — kräver migrering av konsumenter -->
+    <rule groupId="se.fk.rimfrost.framework.regel" artifactId="rimfrost-framework-regel">
+      <ignoreVersions>
+        <ignoreVersion>1.7.2</ignoreVersion>
+      </ignoreVersions>
+    </rule>
+    <!-- ej bumpad ännu, kräver migrering, se FKPOC-1673 -->
+    <rule groupId="se.fk.rimfrost.framework.regel.oul" artifactId="rimfrost-framework-regel-oul-openapi-jaxrs-spec">
+      <ignoreVersions>
+        <ignoreVersion>0.0.6</ignoreVersion>
+      </ignoreVersions>
+    </rule>
+    <!-- ej bumpad ännu, kräver migrering, se FKPOC-1673 -->
+    <rule groupId="se.fk.rimfrost.framework.regel.uppgiftskommentar" artifactId="rimfrost-framework-regel-uppgiftskommentar-openapi-jaxrs-spec">
+      <ignoreVersions>
+        <ignoreVersion>0.0.3</ignoreVersion>
+      </ignoreVersions>
+    </rule>
+  </rules>
+</ruleset>
