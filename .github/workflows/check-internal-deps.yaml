@@ -1,0 +1,11 @@
+name: Check internal dependency updates
+
+on:
+  pull_request:
+
+jobs:
+  check-internal-deps:
+    uses: Forsakringskassan/rimfrost-workflows/.github/workflows/check-internal-deps.yaml@main
+    permissions:
+      contents: read
+      packages: read
