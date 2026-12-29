@@ -41,7 +41,7 @@
     <dependency>
       <groupId>se.fk.rimfrost.framework.regel</groupId>
       <artifactId>rimfrost-framework-regel</artifactId>
-      <version>1.7.1</version>
+      <version>1.7.2</version>
       <classifier>tests</classifier>
       <scope>test</scope>
     </dependency>
@@ -53,12 +53,12 @@
     <dependency>
       <groupId>se.fk.rimfrost.framework.regel.oul</groupId>
       <artifactId>rimfrost-framework-regel-oul-openapi-jaxrs-spec</artifactId>
-      <version>0.0.4</version>
+      <version>0.0.6</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost.framework.regel.uppgiftskommentar</groupId>
       <artifactId>rimfrost-framework-regel-uppgiftskommentar-openapi-jaxrs-spec</artifactId>
-      <version>0.0.2</version>
+      <version>0.0.3</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost.framework.regel.kommuniceringsutfall</groupId>
