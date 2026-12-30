@@ -2,6 +2,12 @@
 
 Changelog of rimfrost-framework-regel-kommunicering.
 
+## 0.4.2 (2026-12-30)
+
+### Bug Fixes
+
+-  bump rimfrost-framework-regel-oul to 0.5.1, rimfrost-framework-regel to 1.8.1, rimfrost-adapter-identity to 0.1.1 ([d6414](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/d6414f0768c3d2e) Ulf Slunga)  
+
 ## 0.4.1 (2026-12-30)
 
 ### Bug Fixes
