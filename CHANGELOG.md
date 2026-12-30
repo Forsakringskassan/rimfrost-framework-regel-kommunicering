@@ -2,6 +2,24 @@
 
 Changelog of rimfrost-framework-regel-kommunicering.
 
+## 0.4.0 (2026-12-30)
+
+### Features
+
+-  återställ dep-versioner och lägg till ignoreVersion för breaking changes ([76927](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/769278eac940e39) Ulf Slunga)  
+-  bumpa rimfrost-framework-regel till 1.7.2 samt regel-oul-openapi och regel-uppgiftskommentar-openapi ([ed10a](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/ed10a1cf33a3c83) Ulf Slunga)  
+-  lägg till dep-check workflow för interna beroenden ([f87a4](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/f87a4e559a79fe0) Ulf Slunga)  
+
+### Bug Fixes
+
+-  upgrade rimfrost-framework-regel-oul to 0.5.0 and remove stale version ignores ([ddfa1](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/ddfa137846f3b76) Ulf Slunga)  
+-  **deps**  update dependency se.fk.rimfrost.framework.regel.uppgiftskommentar:rimfrost-framework-regel-uppgiftskommentar-openapi-jaxrs-spec to v0.0.3 ([5efba](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/5efbadaff767f5a) renovate[bot])  
+-  **deps**  update dependency se.fk.rimfrost.framework.regel.oul:rimfrost-framework-regel-oul-openapi-jaxrs-spec to v0.0.6 ([41f4e](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/41f4ee1660ed616) renovate[bot])  
+-  **deps**  update dependency se.fk.rimfrost.framework.regel.kommuniceringsutfall:rimfrost-framework-regel-kommuniceringsutfall-openapi-jaxrs-spec to v0.0.2 ([a6d37](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/a6d37789e3b744a) renovate[bot])  
+
+### Dependency updates
+
+- update forsakringskassan/.github digest to 28e041c ([a18aa](https://github.com/Forsakringskassan/rimfrost-framework-regel-kommunicering/commit/a18aa18bcb5f6f3) renovate[bot])  
 ## 0.3.0 (2026-12-18)
 
 ### Features
